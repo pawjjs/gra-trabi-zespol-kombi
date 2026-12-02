@@ -16,6 +16,8 @@ import { storeToRefs } from "pinia";
 import { useRouter } from 'vue-router';
 import { io } from "socket.io-client";
 
+import { nanoid } from "nanoid";
+
 import Player from '../Player.vue';
 import Model from '../Model.vue';
 import StaticModel from '../../components/Tres3D/StaticModel.vue';
@@ -30,22 +32,22 @@ watchEffect(async () => {
     }    
 })
 
-
 const { user } = storeToRefs(firebase);
-const userDetails = ref(null);
-const fetchUserData = async () => 
-{
+const userDetails = ref(null);// dodaj mnie po stronie serwera
+const fetchUserData = async () => {
     const docRef = doc(firebase.db, "Users", user.value.uid);
     const docSnap = await getDoc(docRef);
-    if(docSnap.exists())
-    {
+    if(docSnap.exists()){
         userDetails.value = docSnap.data();
     }
 };
 
-const players = ref({});
+const nano_id = ref("");
+const players = ref({});//players[IDfromNode] xd
+
 const socket = io("http://localhost:3000", {
-    auth: { userID: user.value.uid },
+    auth: { userID: user.value.uid }
+
   //auth: { token: "twoj-token" },
   //autoConnect: true,
 });
@@ -53,28 +55,41 @@ const socket = io("http://localhost:3000", {
 socket.on('get players', (allPlayers)=>{
     players.value = allPlayers;
     console.log("Prev:");
-    console.log(players.value);
+    console.log(Object.entries(players.value));
 });
 
 socket.on('entered world', (player) => {
-    if(!players.value[user.value.uid]){
-        players.value[user.value.uid] = player;
-        console.log("Hello " , players.value[user.value.uid].name);
+    console.log(player);
+    if(!players.value[player.playerID]){
+        players.value[player.playerID] = player;
+        console.log("Hello " , players.value[player.playerID].name);
         console.log("Actual:");
-        console.log(players.value);
+    
+        console.debug(Object.entries(players.value));
+        console.table(Object.entries(players.value));
+    }
+});
+
+socket.on('player left', (k) => {
+    if(k !== socket.auth.userID){
+        delete players.value[k];
     }
 });
 
 
 onMounted(async () => {
     await fetchUserData();
+
+    console.log(socket.auth)
     socket.emit('fetch players'); 
-    socket.emit('enter world', userDetails.value.playerNick);
-    
+    socket.emit('enter world', socket.auth.userID, userDetails.value.playerNick);
 });
 
 
-//onUnmounted(() => socket?.close());
+onUnmounted(() => {
+    delete players.value[socket.auth.userID];
+    socket?.close();
+});
 
 
 
@@ -97,9 +112,7 @@ const GROUND_SIZE = 450;
 //const { onBeforeRender } = useLoop();
 
 //onBeforeRender(({ delta,elapsed }) => {
-
 //});
-
 
 //<StaticModel :path="'/glbModels/Morgana/scene.gltf'" :position="[-104,20,3]"  cast-shadow/>
 const skyColor = 0x6693A6;
@@ -127,7 +140,6 @@ const groundColor = 0xA0101;
                 :rotation="[-Math.PI/2,0,0]"/>
 
 
-
             <GLTFModel 
             v-for="player in players"
                 path="/glbModels/2b_low_poly.glb" 
@@ -140,9 +152,6 @@ const groundColor = 0xA0101;
 
 
             
-
-
-
             <StaticModel :path="'/glbModels/City2//Buildings/building04/building04.gltf'" :position="[64,25,3]" cast-shadow/>
         </TresCanvas>
     </div>

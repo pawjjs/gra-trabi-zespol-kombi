@@ -1,8 +1,9 @@
 import { Object3D } from "./Object.js";
 
 export class Player extends Object3D{
-    constructor() {
+    constructor(user_uid) {
         super();
+        this.playerID = user_uid;
     }
 
     attributes = {
@@ -17,4 +18,6 @@ export class Player extends Object3D{
     setName(nameParam){
         this.name = nameParam;
     }
+
+    //id = generuj mi uid  -> player[id_node] sprawdzac na vue i nodzie
 }

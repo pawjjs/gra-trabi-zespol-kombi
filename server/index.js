@@ -46,14 +46,13 @@ let players = {};
 io.on('connection', (socket) => {
 
   //Player enters to the world
-  socket.on('enter world', (playerNick) => {
-    const key = socket.handshake.auth.userID;
-    if(!players[key])
-    {
-      console.log('Hello '+ playerNick);
-      const joinedPlayer = new Player();
+  socket.on('enter world', (user_uid, playerNick) => {
+    if(!players[user_uid]){
+      const joinedPlayer = new Player(user_uid);
       joinedPlayer.randomPos();
       joinedPlayer.setName(playerNick);
+
+      const key = user_uid;
       players[key] = joinedPlayer;
       io.emit('entered world', players[key]);
     }
@@ -63,6 +62,15 @@ io.on('connection', (socket) => {
   socket.on('fetch players', () => {
     io.emit('get players', players );
   });
+
+  socket.on('disconnect', () => {
+    const key = socket.handshake.auth.userID;
+    console.log(players[key].name + " has left the game lol");
+    delete players[key];
+
+    io.emit('player left',key);
+  });
+
 });
 
 /*wss.on("connection", (webSocket) => 
@@ -75,6 +83,8 @@ io.on('connection', (socket) => {
 
 	webSocket.on("message",(n)=>
   {
+    EventEmitter
+
 		console.log(n.toString());//<Buffer 48 6f 70>
 		webSocket.send(`Server received: ${n}`); //send you n back :P
 	});
