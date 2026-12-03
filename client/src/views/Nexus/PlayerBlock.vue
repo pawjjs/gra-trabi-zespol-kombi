@@ -38,7 +38,7 @@ const isUserOnline = (ping) => {
 
 const statusClass = computed(() => {
   const ping = props.user?.ping;
-  if (!ping) return 'redOffline';
+  if (!ping || !props.user?.online) return 'redOffline'; // User is straight away offline if either ping is missing or online flag is false
   if (isUserAsleep(ping)) return 'yellowSleep';
   if (isUserOnline(ping)) return 'greenOnline';
   return 'redOffline';
