@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from 'firebase-admin/auth';
 
-import { firebaseConfig }  from './firebase.js';
+import { firebaseConfig, updateUserAvatar }  from './firebase.js';
 import { useRegisterFirebaseUser } from './hooks/useRegisterFirebaseUser.js';
 import upload from './upload.js'
 
@@ -57,8 +57,8 @@ app.post('/api/firebase/register', async (request, response) =>
   const password = request.body.form_password;
   try
   {
-    await useRegisterFirebaseUser(name,email,password); 
-    response.status(201).json({ ok: true });
+    const uid = await useRegisterFirebaseUser(name,email,password); 
+    response.status(201).json({ ok: true, uid });
   }
   catch(err)
   {
@@ -92,10 +92,14 @@ app.get('/api/game', (req, res) =>
     res.json({ message: 'Spadłeś', playerColor: PLAYER_COLOR });
 });
 
-app.post('/api/upload', upload.single('avatar'), (req, res) => {
+app.post('/api/upload', upload.single('avatar'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Nie przesłano żadnego pliku.' });
+    }
+
+    if(req.body.userId){
+      await updateUserAvatar(req.body.userId, req.file.filename);
     }
 
     res.status(200).json({

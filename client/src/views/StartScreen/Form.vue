@@ -20,14 +20,15 @@ const isRegister = computed(() => props.type === 'R');
 const nick = ref('');
 const email = ref('');
 const password = ref('');
+const avatarFile = ref(null);
 
 const firebase = useFirebase();
 
 
 const errors = reactive({
   emailValid : '',
-  isPasswordStrong: ''
-  //TODO: make file validation
+  isPasswordStrong: '',
+  avatarValid: ''
 });
 
 
@@ -43,22 +44,21 @@ const toastNotify = (textArgument) => {
   }); 
 }
 
-/*
-TODO: Implement file input handler
-***React Version***
-
 const handleFileAvatar = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      if (file.type.split('/')[0] === 'image') {
-        setImageUpload(event.target.files[0]);
-        setInputImageStyle('inp-file-style form-control');
-      } else {
-        setInputImageStyle('inp-file-style-ERROR form-control');
-        setImageUpload('File Validate Error');
-      }
-    }
-}*/
+  const file = event.target.files[0];
+  if (!file) {
+    avatarFile.value = null;
+    errors.avatarValid = '';
+    return;
+  }
+  if (file.type.split('/')[0] === 'image') {
+    avatarFile.value = file;
+    errors.avatarValid = '';
+  } else {
+    avatarFile.value = null;
+    errors.avatarValid = 'File Validate Error';
+  }
+};
 
 const handleSubmitRegister = async (e) => {
   e.preventDefault();
@@ -87,10 +87,12 @@ const handleSubmitRegister = async (e) => {
       throw invalid
     }
     errors.isPasswordStrong = '';
+    if (errors.avatarValid) {
+      throw errors.avatarValid;
+    }
     const form = e.target;
     const formData = new FormData(form);
     const values = Object.fromEntries(formData.entries());
-    //TODO : Add avatar file from server assets
     const response = await fetch('/api/firebase/register', 
     {
       method: form.method.toUpperCase(),
@@ -102,6 +104,19 @@ const handleSubmitRegister = async (e) => {
     {
       throw data.message || response.statusText;
     }
+
+    if (avatarFile.value) {
+      const body = new FormData();
+      body.append('userId', data.uid);
+      body.append('avatar', avatarFile.value);
+
+      const uploadRes = await fetch('/api/upload', { method: 'POST', body });
+      const uploadData = await uploadRes.json().catch(() => ({}));
+      if (!uploadRes.ok) {
+        throw uploadData.error || uploadRes.statusText;
+      }
+    }
+
     console.log("Register Success");
   } 
   catch (error) 
@@ -161,21 +176,16 @@ const handleSubmitLogin = async (e) => {
           />
         </template>
       </InputField>
-      <!--<InputField>
-        *** Image File Handle ***
-
-        React version
-        <InputField labelName='Avatar'
-                body={
-                  <input
-                    type='file'
-                    name='form_avatar'
-                    className={inputImageStyle}
-                    onChange={handleFileAvatar}
-                  />
-                }
-              />
-      </InputField>-->
+      <InputField label-name="Avatar" :error="errors.avatarValid">
+        <template #body>
+          <input
+            type="file"
+            name="form_avatar"
+            accept="image/png, image/jpeg"
+            @change="handleFileAvatar"
+          />
+        </template>
+      </InputField>
       <InputField label-name="Password" :error="errors.isPasswordStrong">
         <template #body>
           <input 
