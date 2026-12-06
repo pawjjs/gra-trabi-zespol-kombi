@@ -6,7 +6,9 @@ import HomePage    from './views/HomePage/HomePage.vue';
 import Game from './views/Game/Game.vue';
 
 import Test from './views/Test.vue';
+import AvatarTest from './views/AvatarTest.vue';
 //-------------------------------------------------------
+
 
 export default createRouter({
   history: createWebHistory(),
@@ -23,6 +25,8 @@ export default createRouter({
     },
     { path: '/test', component: Test},
     { path: '/game', component: Game},
+    { path: '/test-avatar', component: AvatarTest },
+
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 });

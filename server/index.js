@@ -4,18 +4,26 @@ import YAML from "yaml";
 import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import { readFileSync } from "node:fs";
+import path from 'path';
+import cors from 'cors';
+import { fileURLToPath } from 'url';
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from 'firebase-admin/auth';
 
-import { firebaseConfig }  from './firebase.js';
+import { firebaseConfig, updateUserAvatar }  from './firebase.js';
 import { useRegisterFirebaseUser } from './hooks/useRegisterFirebaseUser.js';
+import upload from './upload.js'
 //---------------------------------------------------------------------------------------------------------------------------
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({server:server});
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // <Middleware>:
 app.use(express.json());//Ability thats gives POST data as JSON's. Parsing request body in JSON format:
+app.use(cors());
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 const spec = YAML.parse(
   readFileSync(new URL("./openapi.yaml", import.meta.url), "utf8")
@@ -92,8 +100,8 @@ app.post('/api/firebase/register', async (request, response) =>
   const password = request.body.form_password;
   try
   {
-    await useRegisterFirebaseUser(name,email,password); 
-    response.status(201).json({ ok: true });
+    const uid = await useRegisterFirebaseUser(name,email,password); 
+    response.status(201).json({ ok: true, uid });
   }
   catch(err)
   {
@@ -103,10 +111,30 @@ app.post('/api/firebase/register', async (request, response) =>
   }
 });
 
-//app.use((req, res, next) => {
-//  console.log("Not Found : 404")
-//  res.status(404);
-//});
+
+
+
+
+app.post('/api/upload', upload.single('avatar'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Nie przesłano żadnego pliku.' });
+    }
+
+    if(req.body.userId){
+      await updateUserAvatar(req.body.userId, req.file.filename);
+    }
+
+    res.status(200).json({
+      message: 'Plik zapisany pomyślnie',
+      filename: req.file.filename,
+      url: `/uploads/${req.file.filename}`
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 server.listen(process.env.NODE_PORT, () => console.log('API: http://localhost:'+process.env.NODE_PORT));
 

@@ -1,7 +1,12 @@
 import 'dotenv/config';
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
+<<<<<<< HEAD
 import { getFirestore } from "firebase/firestore";
+=======
+import { getFirestore, doc, updateDoc } from "firebase/firestore";
+import { getAnalytics } from "firebase/analytics";
+>>>>>>> imgupload
 
 
 // TODO: Add SDKs for Firebase products that you want to use
@@ -23,5 +28,12 @@ export const firebaseConfig = {
 const firebaseApp = initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
 export const db   = getFirestore(firebaseApp);
+
+export async function updateUserAvatar(userId, avatarFilename) {
+  const userRef = doc(db, 'Users', userId);
+  await updateDoc(userRef, {
+    avatar: avatarFilename
+  });
+}
 
 export default firebaseApp;
