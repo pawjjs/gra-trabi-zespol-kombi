@@ -38,7 +38,7 @@ const isUserOnline = (ping) => {
 
 const statusClass = computed(() => {
   const ping = props.user?.ping;
-  if (!ping) return 'redOffline';
+  if (!ping || !props.user?.online) return 'redOffline'; // User is straight away offline if either ping is missing or online flag is false
   if (isUserAsleep(ping)) return 'yellowSleep';
   if (isUserOnline(ping)) return 'greenOnline';
   return 'redOffline';
@@ -60,6 +60,89 @@ const formattedPing = computed(() => {
   }).format(seconds * 1000);
 });
 </script>
+
+<style scoped>
+.PlayerBlock {
+  display: flex;
+  flex-direction: row;
+  cursor:cell;
+  align-items: center;
+  gap: 16px;
+  padding: 2px 16px;
+  background: #666;
+  border: 1px solid #333;
+  color: #333;
+}
+
+.PlayerBlock:hover {
+  background: #888;
+  border-color: orange;
+}
+
+.status-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.greenOnline {
+  background-color: #00e676;
+  box-shadow: 0 0 10px #00e676, 0 0 8px rgba(0, 230, 118, 0.7);
+}
+
+.yellowSleep {
+  background-color: #ffd600;
+  box-shadow: 0 0 10px #ffd600, 0 0 8px rgba(255, 214, 0, 0.7);
+}
+
+.redOffline {
+  background-color: #ff3344;
+  box-shadow: 0 0 10px #ff3344, 0 0 8px rgba(255, 51, 68, 0.7);
+}
+
+.player-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  flex: 1;
+  overflow: hidden;
+}
+
+.player-nick {
+  font-size: 14px;
+  color: #eee;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-ping {
+  font-size: 12px;
+  color: #ddd;
+}
+
+.empty-message {
+  text-align: center;
+  color: #555;
+  font-size: 12px;
+  padding: 4px;
+}
+
+.skeleton {
+  display: inline-block;
+}
+
+.skeleton-nick {
+  height: 14px;
+}
+
+.skeleton-ping {
+  height: 12px;
+}
+</style>
 
 <template>
   <div class="PlayerBlock">

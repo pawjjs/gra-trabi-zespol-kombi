@@ -3,7 +3,6 @@ import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { collection, onSnapshot, doc, updateDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { useFirebase } from '../../store/firebase.js';
 import PlayerBlock from './PlayerBlock.vue';
-import './Nexus.css';
 
 const firebase = useFirebase();
 
@@ -83,6 +82,35 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', handleVisibilityChange);
 });
 </script>
+
+<style scoped>
+.nexus-wrapper {
+  margin: 0 auto;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.header-shadow {
+  color: #333;
+  font-size: 36px;
+  text-align: center;
+  letter-spacing: 0.3em;
+  font-family: 'Arial Narrow', Arial, sans-serif;
+  text-shadow:
+    5px 5px 20px #000000;
+}
+
+.NexusContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: scroll;
+  padding: 20px;
+  background: #aaa;
+  border: 3px solid #dd0000;
+  box-sizing: border-box;
+}
+</style>
 
 <template>
   <div class="nexus-wrapper">
