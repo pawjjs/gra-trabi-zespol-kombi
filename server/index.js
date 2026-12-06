@@ -18,7 +18,7 @@ import { Player } from './data/Player.js';
 //---------------------------------------------------------------------------------------------------------------------------
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({server:server});
+//const wss = new WebSocketServer({server:server});
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
