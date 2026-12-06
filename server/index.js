@@ -1,7 +1,7 @@
 import express from 'express';
 import swaggerUi from "swagger-ui-express";
 import YAML from "yaml";
-import { WebSocketServer } from 'ws';
+import { Server } from 'socket.io';
 import http from 'node:http';
 import { readFileSync } from "node:fs";
 import path from 'path';
@@ -13,6 +13,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { firebaseConfig, updateUserAvatar }  from './firebase.js';
 import { useRegisterFirebaseUser } from './hooks/useRegisterFirebaseUser.js';
 import upload from './upload.js'
+import { Object3D } from './data/Object.js';
+import { Player } from './data/Player.js';
 //---------------------------------------------------------------------------------------------------------------------------
 const app = express();
 const server = http.createServer(app);
@@ -20,36 +22,79 @@ const wss = new WebSocketServer({server:server});
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+
+const io = new Server(server,{
+  cors: {
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST"],
+  },
+});
+
 // <Middleware>:
 app.use(express.json());//Ability thats gives POST data as JSON's. Parsing request body in JSON format:
 app.use(cors());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+//<API Documentation>:
 const spec = YAML.parse(
   readFileSync(new URL("./openapi.yaml", import.meta.url), "utf8")
 );
-app.use("/machines-api-docs", swaggerUi.serve, swaggerUi.setup(spec));//API Documentation
+app.use("/machines-api-docs", swaggerUi.serve, swaggerUi.setup(spec));
 
 // <WebSockets>:
 /*
-Event	Description
-connection (server)	-Fired when a client connects to the server
-open (client)	-Fired when the connection is established
-message	-Fired when a message is received
-error	-Fired when an error occurs
-close -Fired when the connection is closed
+  Event	Description
+  connection (server)	-Fired when a client connects to the server
+  open (client)	-Fired when the connection is established
+  message	-Fired when a message is received
+  error	-Fired when an error occurs
+  close -Fired when the connection is closed
 */
-wss.on("connection", (webSocket) => 
+
+let players = {};
+
+io.on('connection', (socket) => {
+
+  //Player enters to the world
+  socket.on('enter world', (user_uid, playerNick) => {
+    if(!players[user_uid]){
+      const joinedPlayer = new Player(user_uid);
+      joinedPlayer.randomPos();
+      joinedPlayer.setName(playerNick);
+
+      const key = user_uid;
+      players[key] = joinedPlayer;
+      io.emit('entered world', players[key]);
+    }
+  });
+
+  //Getting all players on the world
+  socket.on('fetch players', () => {
+    io.emit('get players', players );
+  });
+
+  socket.on('disconnect', () => {
+    const key = socket.handshake.auth.userID;
+    console.log(players[key].name + " has left the game lol");
+    delete players[key];
+
+    io.emit('player left',key);
+  });
+
+});
+
+/*wss.on("connection", (webSocket) => 
 {
   console.log('New client connected');
 	webSocket.send("Hello World");
-
   webSocket.on("open",(n) => {
     console.log('WebSocket connection established!');
   });
 
 	webSocket.on("message",(n)=>
   {
+    EventEmitter
+
 		console.log(n.toString());//<Buffer 48 6f 70>
 		webSocket.send(`Server received: ${n}`); //send you n back :P
 	});
@@ -58,7 +103,7 @@ wss.on("connection", (webSocket) =>
   {
     console.log('Client disconnected');
   });
-})
+})*/
 
 // <EndPoints>:
 app.get('/api/firebase-config', (request, response) => 
@@ -71,7 +116,6 @@ app.get('/api/firebase-config', (request, response) =>
   }
 });
 
-//Server side - claimtoken
 app.post('/api/firebase-claim-token', async (request, response) => 
 {
   if (!request.headers.authorization?.startsWith('Bearer ')) 
