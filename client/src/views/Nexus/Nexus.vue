@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
   letter-spacing: 0.3em;
   font-family: 'Arial Narrow', Arial, sans-serif;
   text-shadow:
-    5px 5px 20px #000000;
+    3px 3px 10px #000000;
 }
 
 .NexusContainer {
@@ -106,9 +106,11 @@ onBeforeUnmount(() => {
   gap: 4px;
   overflow-y: scroll;
   padding: 20px;
+  padding-bottom: 10px;
   background: #aaa;
-  border: 3px solid #dd0000;
+  border: 5px ridge #ecdd00;
   box-sizing: border-box;
+  max-height: 180px;
 }
 </style>
 

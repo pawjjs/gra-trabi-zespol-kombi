@@ -36,7 +36,7 @@ const { scene, renderer, camera, sizes, invalidate, advance } = useTres();
 //let socket=null;
 /*const socket = io("http://localhost:3000", {
   dupa: "dupa123",
-  auth: { token: "twoj-token", dupa:"dupa" },
+  auth: { token: "twoj-token" },
   autoConnect: true,
 });*/
 
@@ -188,8 +188,8 @@ onBeforeRender(({ delta,elapsed }) => {
   }
   velocityY -= GRAVITY * dt;
   player.position.y += velocityY * dt;
-  player.position.y = THREE.MathUtils.clamp(player.position.y, 0, 10);
-  if (player.position.y <= 0)
+  player.position.y = THREE.MathUtils.clamp(player.position.y, 25, 100);
+  if (player.position.y <= 25)
   {
   //  player.position.y = 0;
     velocityY = 0;

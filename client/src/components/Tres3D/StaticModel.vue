@@ -11,7 +11,6 @@ const { state } = useGLTF(props.path, { draco: props.dracoParam });
 const scene = computed(() => { return state?.value?.scene ?? state?.scene});
 
 //https://gltf-viewer.donmccurdy.com/
-//<slot name="body"/>
 </script>
 
 <template>

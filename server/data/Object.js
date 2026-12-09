@@ -2,7 +2,7 @@ export class Object3D
 {
     position = {
         x:0,
-        y:0,
+        y:24.2,
         z:0
     };
 

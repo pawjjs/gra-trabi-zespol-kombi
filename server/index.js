@@ -22,7 +22,6 @@ const server = http.createServer(app);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-
 const io = new Server(server,{
   cors: {
     origin: "http://localhost:5173",
@@ -73,15 +72,20 @@ io.on('connection', (socket) => {
     io.emit('get players', players );
   });
 
+  //Disconnecting player from a world
   socket.on('disconnect', () => {
     const key = socket.handshake.auth.userID;
-    console.log(players[key].name + " has left the game lol");
     delete players[key];
-
     io.emit('player left',key);
   });
 
+  socket.on('player mouse action',(code) => {
+    //
+  });
+
 });
+
+
 
 /*wss.on("connection", (webSocket) => 
 {

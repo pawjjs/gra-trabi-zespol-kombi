@@ -2,19 +2,13 @@
 import { onMounted, watchEffect, ref} from 'vue';
 import { storeToRefs } from "pinia";
 import { useRouter } from 'vue-router';
-import { doc, getDoc } from 'firebase/firestore';
 
 import { useApiRequest } from '../../hooks/useRequest.js';
 import { useFirebase } from '../../store/firebase.js';
 import Nexus from '../Nexus/Nexus.vue';
 
 const firebase = useFirebase();
-//const { user } = storeToRefs(firebase);
-
 const { userSnapshot } = storeToRefs(firebase);
-
-
-
 
 const router = useRouter();
 watchEffect(async () => {
@@ -22,8 +16,6 @@ watchEffect(async () => {
         router.push('/login');
     }    
 });
-
-
 
 const handleImageAvatar = (text) => {
     return `http://localhost:3000/uploads/${text}`;
@@ -48,8 +40,6 @@ const handlePlay = () => {
     router.push('/game');
 }
 
-
-
 </script>
 
 <template>
@@ -63,7 +53,6 @@ const handlePlay = () => {
             </h1>
             <div class="avatar-img">
                 <img :src="handleImageAvatar(userSnapshot?.avatar)" width="100%" height="100%"/>
-                <!--Avater Here-->
             </div>
             <div class="buttons-table">
                 <button @click="">
