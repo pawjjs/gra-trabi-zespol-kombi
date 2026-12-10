@@ -19,6 +19,7 @@ import { io } from "socket.io-client";
 import Player from '../../components/Tres3D/Player.vue';
 import StaticModel from '../../components/Tres3D/StaticModel.vue';
 import CollisionShape3D from '../../components/Tres3D/CollisionShape3D.vue';
+import GlobalChat from '../../components/GlobalChat.vue';
 //-----------------------------------------------------------------------------------------------
 const firebase = useFirebase();
 const router = useRouter();
@@ -137,6 +138,7 @@ const groundColor = 0xA0101;
             <StaticModel :path="'/glbModels/City2//Buildings/building04/building04.gltf'" :position="[64,25,3]" cast-shadow/>
         </TresCanvas>
     </div>
+    <GlobalChat mode="fixed" position="bottom-left" />
 </template>
 
 <style lang="css" scoped>
