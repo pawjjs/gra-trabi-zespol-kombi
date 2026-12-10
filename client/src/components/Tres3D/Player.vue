@@ -27,6 +27,8 @@ const props = defineProps({
 });
 //-----------------------------------------------------------------------------------------------
 //https://stemkoski.github.io/Three.js/Collision-Detection.html
+//https://schteppe.github.io/cannon.js/
+//https://stemkoski.github.io/Three.js/#model-animation-control
 
 //const { scene, renderer, camera, sizes, invalidate, advance } = useTres();
 
