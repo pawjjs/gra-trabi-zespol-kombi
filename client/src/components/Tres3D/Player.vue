@@ -1,12 +1,14 @@
-<script setup >
-import { onBeforeUnmount, onMounted, onUnmounted, shallowRef, ref, watch } from 'vue';
+<script setup>
+import { onBeforeUnmount, onMounted, onUnmounted, shallowRef, ref, watch , watchEffect} from 'vue';
 import { useLoop , useTres} from '@tresjs/core';
 import * as THREE from 'three';
 import {useMouse} from '@vueuse/core';
 import { Html } from '@tresjs/cientos';
 import { BoxGeometry, Mesh, MeshBasicMaterial } from 'three';
+import { EventEmitter } from 'eventemitter3';
+import { storeToRefs } from "pinia";
 
-import { io } from "socket.io-client";
+import { useWS } from '../../store/websocket.js';
 import StaticModel from './StaticModel.vue';
 import CollisionShape3D from './CollisionShape3D.vue';
 //----------------------------------------------------------------------------------------------
@@ -32,10 +34,6 @@ const props = defineProps({
 
 //const { scene, renderer, camera, sizes, invalidate, advance } = useTres();
 
-const socket = io("http://localhost:3000", {
-  auth: { token: props.playerLabel },
-});
-
 let CAM_DISTANCE = 3.5;
 const CAM_HEIGHT = 2;
 const CAM_LOOK_HEIGHT = 1.45;
@@ -44,7 +42,7 @@ const CAM_SMOOTH = 100;
 const desired = new THREE.Vector3();
 const lookTarget = new THREE.Vector3();
 
-const keys = {};// Array which keys are pressed <boolean>
+
 const { x, y, sourceType } = useMouse({ type: 'movement' });
 const CameraRotationX = ref(-Math.PI/2);
 const CameraRotationY = ref(-Math.PI/2);
@@ -64,46 +62,60 @@ const GRAVITY = 20;
 let velocityY = 0;
 let grounded = true;
 
+//<WebSockets>:
+const websocket = useWS();
+const { ws , socketEmit } = websocket;
+//<Keys>:
+const keys = {};// Array which keys are pressed <boolean>
+const isEmptyOrAllFalse = obj => Object.values(obj).every(v => !v);
+let DeltaSocketRequired = 0;
+
+EventEmitter.defaultMaxListeners = 25;
+let EE = new EventEmitter();
+
+function emitted() {
+  const playerObject = props.playerData;
+  socketEmit("Player key action", 
+    {keys:keys}, //keyboard W[true] A[false] ....
+    playerObject,// Player.js
+    Object.entries(playerRef.value.position),//Player.vue position
+    playerRef.value.rotation.y, //Player.vue rotation
+  );
+}
+EE.on('delta-event', emitted);
+
 //set key[Event.code] = true
 const onKeyDown = (e) => {
-  console.log(e.code);
-  if (e.code === 'Space') 
-  {
+  if (e.code === 'Space') {
     e.preventDefault();
   }
   keys[e.code] = true;
-  //const playerRefParam = Object.entries(playerRef.value);
-  //const playerDataParam = Object.entries(props.playerData);
-  socket.emit('player mouse action',e.code);
 }
-
 //set key[Event.code] = false
 const onKeyUp = (e) => {
-  keys[e.code] = false
+  keys[e.code] = false;
 }
-
 //set all keys[Event.code] = false
 const releaseAll = () => {
-  for (const k in keys) 
-  {
+  for (const k in keys) {
     keys[k] = false;
   }
 }
-
 //mouse events
 const onMouseClick = (e) => {
   if(e.button === 1){
     console.log("Srodkowy");
+    socketEmit("Środkowy",props.playerLabel,props.playerData.playerID);
   }
   if(e.button === 0){
     console.log("lewy");
+    socketEmit("Lewy",props.playerLabel,props.playerData.playerID);
   }
   if(e.button === 2){
     console.log("prawy");
+    socketEmit("Prawy",props.playerLabel,props.playerData.playerID);
   }
-  socket.emit('player mouse action',e.button);
 };
-
 // scrolling - close up/down
 const scroll = (e) => {
   if(e.deltaY < 0 && CAM_DISTANCE>1.3){
@@ -113,6 +125,8 @@ const scroll = (e) => {
     CAM_DISTANCE += 0.1;
   }
 }
+
+
 
 onMounted(() => {
   window.addEventListener('wheel',scroll);
@@ -125,29 +139,49 @@ onMounted(() => {
   playerRef.value.position.x = props.position[0];
   playerRef.value.position.y = props.position[1];
   playerRef.value.position.z = props.position[2];
+
+  //socket.open = true;
 })
+
+/*ws.addEventListener('message', function open(dataFromServer) {
+    const realData = JSON.parse(dataFromServer.data);
+    const wsType = realDatatype;
+    if(wsType == 'Player key action')
+    {
+        const auth = realData.auth;
+        players.value[auth].position.x = realData.newPos.x;
+        players.value[auth].position.y = realData.newPos.y;
+        players.value[auth].position.z = realData.newPos.z;
+    }
+});*/
 
 const { onBeforeRender } = useLoop();
 
 //elapsed - time since the begin
 onBeforeRender(({ delta,elapsed }) => {
+  DeltaSocketRequired += delta;
   const player = playerRef.value;
   const camera = cameraRef.value;
   const label = playerLabel.value;
   if (!player || !camera) {
     return;
   }
-  const dt = Math.min(delta, 0.05);
+  if (ws.readyState !== WebSocket.OPEN) {
+    return;
+  }
+  if(!isEmptyOrAllFalse(keys) && DeltaSocketRequired >= 0.05){ //6.9
+    EE.emit('delta-event');
+    DeltaSocketRequired = 0;
+  }
+  // Controls variables
+  const dt = Math.min(delta, 0.07);
   const speed = MOVE_SPEED * (keys.ShiftLeft ? SPRINT_MULT : 1);
-
   let inputZ = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0); // +1 forward; -1 backward
   let inputX = (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0); // +1 left;    -1 right
   const hypotenuse = Math.hypot(inputX, inputZ);// AND = 1.41 , NAND = 1
 
-  //console.log(player.position);
-
-  if(inputZ != 0 || inputX != 0)
-  {
+  //Rotation
+  if(inputZ != 0 || inputX != 0){
     player.rotation.y = CameraRotationX.value + Math.atan2(inputX,inputZ) + Math.PI*0.5;
   }
 
@@ -213,6 +247,7 @@ onBeforeRender(({ delta,elapsed }) => {
   );
 })
 
+//watch cursor pos
 watch([x, y],
   ([newX, newY], [oldX, oldY]) => {
     CameraRotationX.value += -newX * TURN_SPEED * 0.0005;
@@ -235,7 +270,7 @@ onBeforeUnmount(() => {
 });
 
 onUnmounted(() => {
-  //socket?.close()
+  //ws.close();
 });
 </script>
 

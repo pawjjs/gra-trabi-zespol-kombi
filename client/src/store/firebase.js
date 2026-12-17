@@ -11,6 +11,9 @@ import { useStorage }                                        from '@vueuse/core'
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 
+export let ambientState = ref(0);
+export let ambient = new Audio("./public/sounds/ambient/A walk among the ruins.mp3");
+
 export const useFirebase = defineStore('firebase', () => 
 {
   /*state:() =>({
@@ -46,13 +49,13 @@ export const useFirebase = defineStore('firebase', () =>
 
   const userID = useStorage('userID',undefined);
   const userSnapshot = useStorage('userSnapshot',undefined,undefined,
-    {
-       serializer: {
-          read: (v) => v ? JSON.parse(v):undefined,
-          write:(v) => JSON.stringify(v)
-       }
+  {
+    serializer: {
+      read: (v) => v ? JSON.parse(v):undefined,
+      write:(v) => JSON.stringify(v)
     }
-  );
+  });
+
   watch(userSnapshot, async (to, from) => 
   {
     if (!from || !to)

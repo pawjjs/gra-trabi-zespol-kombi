@@ -35,7 +35,6 @@ const { scene, renderer, camera, sizes, invalidate, advance } = useTres();
 
 //let socket=null;
 /*const socket = io("http://localhost:3000", {
-  dupa: "dupa123",
   auth: { token: "twoj-token" },
   autoConnect: true,
 });*/

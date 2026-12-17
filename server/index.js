@@ -1,9 +1,11 @@
 import express from 'express';
+import http             from 'node:http';
+import { readFileSync } from "node:fs";
+import EventEmitter     from 'node:events';
 import swaggerUi from "swagger-ui-express";
 import YAML from "yaml";
 import { Server } from 'socket.io';
-import http from 'node:http';
-import { readFileSync } from "node:fs";
+import { WebSocketServer } from 'ws';
 import path from 'path';
 import cors from 'cors';
 import { fileURLToPath } from 'url';
@@ -18,11 +20,11 @@ import { Player } from './data/Player.js';
 //---------------------------------------------------------------------------------------------------------------------------
 const app = express();
 const server = http.createServer(app);
-//const wss = new WebSocketServer({server:server});
+const wss = new WebSocketServer({server:server});
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const io = new Server(server,{
+const io = new Server(3001,{
   cors: {
     origin: "http://localhost:5173",
     methods: ["GET", "POST"],
@@ -49,11 +51,9 @@ app.use("/machines-api-docs", swaggerUi.serve, swaggerUi.setup(spec));
   error	-Fired when an error occurs
   close -Fired when the connection is closed
 */
-
 let players = {};
 
 io.on('connection', (socket) => {
-
   //Player enters to the world
   socket.on('enter world', (user_uid, playerNick) => {
     if(!players[user_uid]){
@@ -66,48 +66,76 @@ io.on('connection', (socket) => {
       io.emit('entered world', players[key]);
     }
   });
-
   //Getting all players on the world
   socket.on('fetch players', () => {
     io.emit('get players', players );
   });
-
   //Disconnecting player from a world
   socket.on('disconnect', () => {
     const key = socket.handshake.auth.userID;
     delete players[key];
     io.emit('player left',key);
   });
-
-  socket.on('player mouse action',(code) => {
-    //
-  });
-
 });
 
+// <Emmiter>:
+EventEmitter.defaultMaxListeners = 25;
+const ee = new EventEmitter(); 
+
+const broadcast = (data) => {
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(data);
+    }
+  });
+}
+
+ee.on("Player key action", (keys, playerObject, pos,yaw,webSocket) => {
+  const auth = playerObject.playerID;
+
+  //change pos
+  playerObject.position.x = pos[0][1];
+  playerObject.position.y = pos[1][1];
+  playerObject.position.z = pos[2][1];
+  players[auth].position.x = pos[0][1];
+  players[auth].position.y = pos[1][1];
+  players[auth].position.z = pos[2][1];
+
+  //rotate
+  playerObject.rotation.y = yaw;
+  players[auth].rotation.y = yaw;
 
 
-/*wss.on("connection", (webSocket) => 
+  //const inputZ = (keys.keys.KeyW ? 1 : 0) - (keys.keys.KeyS ? 1 : 0); // +1 forward; -1 backward
+  //const inputX = (keys.keys.KeyA ? 1 : 0) - (keys.keys.KeyD ? 1 : 0); // +1 left;    -1 right
+  //console.log(parsedRotation[1][1][1]);
+  
+  //console.log(parsedRotation[3][1][1]);
+
+
+
+  const result = {
+    type: "Player key action",
+    auth : auth,
+    newPos : playerObject.position,
+    keys : keys,
+    newYaw: yaw
+  };
+  //webSocket.send();
+  broadcast(JSON.stringify(result));
+});
+
+wss.on("connection", (webSocket) => 
 {
-  console.log('New client connected');
-	webSocket.send("Hello World");
-  webSocket.on("open",(n) => {
-    console.log('WebSocket connection established!');
+  webSocket.on("message",(json) => {
+    const data = JSON.parse(json);
+    ee.emit(data[0], ... data.slice(1),webSocket);
   });
 
-	webSocket.on("message",(n)=>
-  {
-    EventEmitter
-
-		console.log(n.toString());//<Buffer 48 6f 70>
-		webSocket.send(`Server received: ${n}`); //send you n back :P
-	});
-
-  webSocket.on('close', () => 
-  {
+  webSocket.on('close', () => {
     console.log('Client disconnected');
   });
-})*/
+})
 
 // <EndPoints>:
 app.get('/api/firebase-config', (request, response) => 

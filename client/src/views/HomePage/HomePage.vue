@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, watchEffect, ref} from 'vue';
+import { onMounted, watchEffect,} from 'vue';
 import { storeToRefs } from "pinia";
 import { useRouter } from 'vue-router';
 
@@ -39,7 +39,6 @@ const handleLogOut = async () => {
 const handlePlay = () => {
     router.push('/game');
 }
-
 </script>
 
 <template>
