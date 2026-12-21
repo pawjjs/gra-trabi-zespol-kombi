@@ -1,10 +1,23 @@
 <script setup >
 import { OrbitControls, useGLTF  } from '@tresjs/cientos';
 import { TresCanvas } from '@tresjs/core';
-import { onMounted, shallowRef} from 'vue';
-import MorphTargetSlider from './MorphTargetSlider.vue';
+import { shallowRef, watchEffect} from 'vue';
+import { storeToRefs } from "pinia";
+import { useRouter } from 'vue-router';
 
-//----------------------------------------------------------------------
+import { useFirebase } from '../../../store/firebase.js';
+import MorphTargetSlider from './MorphTargetSlider.vue';
+//----------------------------------------------------------------------------------------------
+const firebase = useFirebase();
+const { userSnapshot } = storeToRefs(firebase);
+
+const router = useRouter();
+watchEffect(async () => {
+    if(!firebase.isAuthenticated){
+        router.push('/login');
+    }    
+});
+//-----------------------------------------------------------------------------------------------
 const shapeKeys = [
     {name:"Ears Inflate 1",index:0},
     {name:"Ears Inflate 2",index:1},
@@ -29,23 +42,31 @@ const shapeKeys = [
     {name:"Bottom",index:20},
     {name:"Arm-width",index:21},
 ];
+
 const { state, isReady, error } = await useGLTF("/glbModels/DefaultCharacter/FemaleCharacter.glb" , { draco: true });
 const scene = shallowRef(state.value.scene);
 
 const onSlide = (indexParam,e) => {
     scene.value.traverse((child) => {
-        if (child.isMesh && child.morphTargetDictionary) 
-        {
+        if (child.isMesh && child.morphTargetDictionary) {
             const mesh = child;
-            console.log('Shape keys map:', mesh.morphTargetDictionary)
-            console.log('Influences array:', mesh.morphTargetInfluences)
+            
+            //console.log('Shape keys map:', mesh.morphTargetDictionary)
+            //console.log('Influences array:', mesh.morphTargetInfluences)
+            
             const index = indexParam;
             mesh.morphTargetInfluences[index] = e.target.value;
-            console.log(mesh.morphTargetInfluences[index]);
+
+            console.log( Object.keys(mesh.morphTargetDictionary)[index] + ":" + mesh.morphTargetInfluences[index]);
+
+            console.log();
         }
     });
 }
 
+const handleSaveCharacter = () => {
+
+};
 
 </script>
 <template>
@@ -53,9 +74,9 @@ const onSlide = (indexParam,e) => {
         <div class="canvas-window">
             <TresCanvas clear-color="black">
                 <TresAmbientLight :intensity="1" cast-shadow />
-                <OrbitControls enableRotate="true" enableZoom="true" minDistance="8" maxDistance="18"/>
+                <OrbitControls minDistance="8" maxDistance="18" :enable-pan="false" />
 
-                <TresPerspectiveCamera :position="[0,12,38]" make-default/>
+                <TresPerspectiveCamera :position="[0,15,38]" make-default />
 
                 <TresDirectionalLight :position="[0, 8, 10]" :intensity="3.5" />
                 <TresDirectionalLight :position="[0, 8, -10]" :intensity="3.5" />
@@ -70,7 +91,7 @@ const onSlide = (indexParam,e) => {
             </TresCanvas>
         </div>
         <div class="CCForm">
-            <h1>Welcome Manusz!</h1>
+            <h1>Welcome {{ firebase.user ? userSnapshot?.playerNick : 'Not logged in' }}!</h1>
             <b style="color: blue;">Character editor:</b>
             <p style="color: gray;">Left click to rotate view. Scroll/Middle to zoom. Right click to pan. </p>
             <div style="width:90%;">
@@ -80,7 +101,13 @@ const onSlide = (indexParam,e) => {
             <template v-for="shape in shapeKeys">
                 <MorphTargetSlider :label="shape.name" :function="(e) => onSlide(shape.index,e)"/>
             </template>
-        
+            
+            <button class="cButton" @click="">
+                Save Character
+            </button>
+            <button class="cButton">
+                Cancel
+            </button>
         </div>
     </nav>
 </template>
@@ -120,5 +147,12 @@ const onSlide = (indexParam,e) => {
 .CCForm h1{
     font-size: 2vw;
     text-shadow: 0.2vw 0.1vw 0.3vw rgb(83, 83, 0);
+}
+
+.cButton{
+    background-color: rgb(119, 139, 0);
+    color: white;
+    padding: 0.2vw;
+    margin: 0.3vw;
 }
 </style>

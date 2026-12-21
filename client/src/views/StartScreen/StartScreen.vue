@@ -157,5 +157,4 @@ b.glitchS{
     min-height: 25vw;
     background-color: aliceblue;
 }
-
 </style>

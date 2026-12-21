@@ -24,8 +24,7 @@ const props = defineProps({
   *-Math.PI/2      X       Math.PI/2
   * 
   *                0                 */
- hover: {type: Number, default: 1},
- limit: {type: Number, default: 24}//limit area
+ hover: {type: Number, default: 1}
 });
 //-----------------------------------------------------------------------------------------------
 //https://stemkoski.github.io/Three.js/Collision-Detection.html
@@ -34,28 +33,25 @@ const props = defineProps({
 
 //const { scene, renderer, camera, sizes, invalidate, advance } = useTres();
 
-let CAM_DISTANCE = 3.5;
-const CAM_HEIGHT = 2;
-const CAM_LOOK_HEIGHT = 1.45;
-const CAM_SMOOTH = 100;
-
-const desired = new THREE.Vector3();
-const lookTarget = new THREE.Vector3();
-
+const playerLabel = shallowRef();
+const playerRef = shallowRef();
+const cameraRef = shallowRef();
 
 const { x, y, sourceType } = useMouse({ type: 'movement' });
 const CameraRotationX = ref(-Math.PI/2);
 const CameraRotationY = ref(-Math.PI/2);
-
-const playerLabel = shallowRef();
-const playerRef = shallowRef();
-const cameraRef = shallowRef();
+const desired = new THREE.Vector3();
+const lookTarget = new THREE.Vector3();
 let cameraReady = false;
+let CAM_DISTANCE = 3.5;
+const CAM_HEIGHT = 2;
+const CAM_LOOK_HEIGHT = 1.45;
+const CAM_SMOOTH = 100;
 const FOV = 45;
+const TURN_SPEED = 3.2;
 
 const MOVE_SPEED = 2.1;
 const SPRINT_MULT = 4.8;
-const TURN_SPEED = 3.6;
 
 const JUMP_SPEED = 8.7;
 const GRAVITY = 20;
@@ -126,8 +122,6 @@ const scroll = (e) => {
   }
 }
 
-
-
 onMounted(() => {
   window.addEventListener('wheel',scroll);
   window.addEventListener('mousedown',onMouseClick);
@@ -143,18 +137,6 @@ onMounted(() => {
   //socket.open = true;
 })
 
-/*ws.addEventListener('message', function open(dataFromServer) {
-    const realData = JSON.parse(dataFromServer.data);
-    const wsType = realDatatype;
-    if(wsType == 'Player key action')
-    {
-        const auth = realData.auth;
-        players.value[auth].position.x = realData.newPos.x;
-        players.value[auth].position.y = realData.newPos.y;
-        players.value[auth].position.z = realData.newPos.z;
-    }
-});*/
-
 const { onBeforeRender } = useLoop();
 
 //elapsed - time since the begin
@@ -169,7 +151,7 @@ onBeforeRender(({ delta,elapsed }) => {
   if (ws.readyState !== WebSocket.OPEN) {
     return;
   }
-  if(!isEmptyOrAllFalse(keys) && DeltaSocketRequired >= 0.05){ //6.9
+  if(!isEmptyOrAllFalse(keys) && DeltaSocketRequired >= 0.03){
     EE.emit('delta-event');
     DeltaSocketRequired = 0;
   }
@@ -184,9 +166,8 @@ onBeforeRender(({ delta,elapsed }) => {
   if(inputZ != 0 || inputX != 0){
     player.rotation.y = CameraRotationX.value + Math.atan2(inputX,inputZ) + Math.PI*0.5;
   }
-
   const yaw = player.rotation.y;
-  //console.log(yaw);
+
   if (hypotenuse > 0) 
   {
     const dirZ = -Math.cos(yaw);
@@ -194,13 +175,12 @@ onBeforeRender(({ delta,elapsed }) => {
     player.position.z += speed*dt * dirZ;
     player.position.x += speed*dt * dirX;
   }
-
+  //-----------------------------------------------
   // jump + gravity
-  //if (keys.Space && grounded) 
-  if (keys.Space)
+  if (keys.Space && grounded) 
   {
     velocityY = JUMP_SPEED;
-    //grounded = false;
+    grounded = false;
     //if (socket?.readyState === WebSocket.OPEN) 
     //{
     //  socket.send("Hop"); // -> "message"
@@ -208,18 +188,14 @@ onBeforeRender(({ delta,elapsed }) => {
   }
   velocityY -= GRAVITY * dt;
   player.position.y += velocityY * dt;
-  player.position.y = THREE.MathUtils.clamp(player.position.y, 24.2, 100);
-  if (player.position.y <= 24.2)
+  player.position.y = THREE.MathUtils.clamp(player.position.y, 0, 100);
+  if (player.position.y <= 0)
   {
-  //  player.position.y = 0;
+    player.position.y = 0;
     velocityY = 0;
-    //grounded = true;
+    grounded = true;
   }
-
-  // space limit
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -props.limit, props.limit);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -props.limit, props.limit);
-
+  //-----------------------------------------------
   //camera
   desired.set(
     player.position.x + Math.cos(CameraRotationX.value)* CAM_DISTANCE,
@@ -238,8 +214,6 @@ onBeforeRender(({ delta,elapsed }) => {
     player.position.z
   );
   camera.lookAt(lookTarget);
-
-  //console.log(label.instance.position);
   label.instance.position.set(
     player.position.x,
     player.position.y + CAM_HEIGHT ,
@@ -277,11 +251,11 @@ onUnmounted(() => {
 <template>
   <TresPerspectiveCamera ref="cameraRef" :fov="FOV" make-default />
   <TresGroup ref="playerRef">
-    <TresGroup :rotation="[0, modelYaw, 0]" :scale="[scale, scale, scale]" cast-shadow>
-      <StaticModel :path="path" cast-shadow/>
+    <TresGroup :rotation="[0, props.modelYaw, 0]" :scale="[props.scale, props.scale, props.scale]" cast-shadow>
+      <StaticModel :path="props.path" cast-shadow/>
     </TresGroup>
   </TresGroup>
-  <Html ref="playerLabel">
+  <Html ref="playerLabel" :position="[0,2,0]" :occlude="true" :center="true" :sprite="true">
     <div class="my-label">
         <p>{{props.playerLabel}}</p>
     </div>
@@ -293,10 +267,9 @@ onUnmounted(() => {
   background-color: white;
   color: rgb(56, 56, 0);
   padding: 0.1vw;
-}
 
-/**<CollisionShape3D 
-        :position="[0,playerRef?.position?.y+1+25.2,0]"
-        :scale="[0.55,1.9,0.55]"
-      /> */
+  border: ridge 0.3vw yellow;
+  font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+  font-weight: 500;
+}
 </style>

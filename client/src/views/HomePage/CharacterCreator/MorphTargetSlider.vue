@@ -28,10 +28,6 @@ input.slider[type=range]::-ms-track {
   width: 100%;
 }
 
-
-
-
-
 /*WebKit/Blink */
 input.slider[type=range]::-webkit-slider-thumb {
  -webkit-appearance: none !important;

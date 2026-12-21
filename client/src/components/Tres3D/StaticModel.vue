@@ -10,6 +10,7 @@ const props = defineProps({
 const { state } = useGLTF(props.path, { draco: props.dracoParam });
 const scene = computed(() => { return state?.value?.scene ?? state?.scene});
 
+
 //https://gltf-viewer.donmccurdy.com/
 </script>
 

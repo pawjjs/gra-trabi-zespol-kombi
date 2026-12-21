@@ -20,16 +20,8 @@ import { Player } from './data/Player.js';
 //---------------------------------------------------------------------------------------------------------------------------
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({server:server});
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-const io = new Server(3001,{
-  cors: {
-    origin: "http://localhost:5173",
-    methods: ["GET", "POST"],
-  },
-});
 
 // <Middleware>:
 app.use(express.json());//Ability thats gives POST data as JSON's. Parsing request body in JSON format:
@@ -43,15 +35,14 @@ const spec = YAML.parse(
 app.use("/machines-api-docs", swaggerUi.serve, swaggerUi.setup(spec));
 
 // <WebSockets>:
-/*
-  Event	Description
-  connection (server)	-Fired when a client connects to the server
-  open (client)	-Fired when the connection is established
-  message	-Fired when a message is received
-  error	-Fired when an error occurs
-  close -Fired when the connection is closed
-*/
 let players = {};
+
+const io = new Server(3001,{
+  cors: {
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST"],
+  },
+});
 
 io.on('connection', (socket) => {
   //Player enters to the world
@@ -79,6 +70,7 @@ io.on('connection', (socket) => {
 });
 
 // <Emmiter>:
+const wss = new WebSocketServer({server:server});
 EventEmitter.defaultMaxListeners = 25;
 const ee = new EventEmitter(); 
 
@@ -105,15 +97,6 @@ ee.on("Player key action", (keys, playerObject, pos,yaw,webSocket) => {
   playerObject.rotation.y = yaw;
   players[auth].rotation.y = yaw;
 
-
-  //const inputZ = (keys.keys.KeyW ? 1 : 0) - (keys.keys.KeyS ? 1 : 0); // +1 forward; -1 backward
-  //const inputX = (keys.keys.KeyA ? 1 : 0) - (keys.keys.KeyD ? 1 : 0); // +1 left;    -1 right
-  //console.log(parsedRotation[1][1][1]);
-  
-  //console.log(parsedRotation[3][1][1]);
-
-
-
   const result = {
     type: "Player key action",
     auth : auth,
@@ -133,7 +116,7 @@ wss.on("connection", (webSocket) =>
   });
 
   webSocket.on('close', () => {
-    console.log('Client disconnected');
+    //console.log('Client disconnected');
   });
 })
 
@@ -187,10 +170,6 @@ app.post('/api/firebase/register', async (request, response) =>
   }
 });
 
-
-
-
-
 app.post('/api/upload', upload.single('avatar'), async (req, res) => {
   try {
     if (!req.file) {
@@ -243,18 +222,4 @@ app.post('/siema', async (req, res) => {
   }
 
   res.json({ email: user.email })
-})
- * 
- */
-
-
-
-//Serwowanie statycznych plików:
-//app.use(express.static('public'));
-
-/*app.use((err, req, res, next) => 
-{
-  res.status(500).json({
-    message: err.message
-  });
-});*/
+})**/

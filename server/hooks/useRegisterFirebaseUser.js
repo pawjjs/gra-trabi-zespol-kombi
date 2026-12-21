@@ -21,7 +21,8 @@ export const useRegisterFirebaseUser = async (name,email,password) =>
         avatar: '',
         online: true,
         assigned: '',
-        ping: serverTimestamp()
+        ping: serverTimestamp(),
+        characterSet : false
       });
       return user.uid;
     }

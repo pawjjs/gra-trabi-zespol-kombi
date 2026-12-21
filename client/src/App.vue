@@ -9,8 +9,8 @@ import { ambient,ambientState } from './store/firebase.js';
 useEventListener(document, 'mousedown', (evt) => {
   if(ambientState.value == 0)
   {
-    ambient.play();
-    ambientState.value = 1;
+    //ambient.play();
+    //ambientState.value = 1;
   }
 })
 

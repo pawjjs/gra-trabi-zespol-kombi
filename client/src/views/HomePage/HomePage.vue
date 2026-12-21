@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, watchEffect,} from 'vue';
+import { onMounted, watchEffect} from 'vue';
 import { storeToRefs } from "pinia";
 import { useRouter } from 'vue-router';
 
@@ -18,6 +18,9 @@ watchEffect(async () => {
 });
 
 const handleImageAvatar = (text) => {
+    if(text === undefined){
+        return `http://localhost:3000/uploads/undefined.jpg`;
+    }
     return `http://localhost:3000/uploads/${text}`;
 };
 
@@ -25,6 +28,7 @@ onMounted(async () => {
     const jsonResponse = await useApiRequest('POST', '/api/firebase-claim-token', { x: 8 })
     .catch((er) => { console.log(er); })
 
+    //console.log(userSnapshot.value.characterSet);
 });
 
 const handleLogOut = async () => {
@@ -38,7 +42,10 @@ const handleLogOut = async () => {
 
 const handlePlay = () => {
     router.push('/game');
-}
+};
+const handleRouteCreator = () => {
+    router.push('/creator');
+};
 </script>
 
 <template>
@@ -54,8 +61,8 @@ const handlePlay = () => {
                 <img :src="handleImageAvatar(userSnapshot?.avatar)" width="100%" height="100%"/>
             </div>
             <div class="buttons-table">
-                <button @click="">
-                    {{ 2+2==3 ? 'Select Character' : 'Create Character' }}
+                <button @click="handleRouteCreator">
+                    {{ userSnapshot?.characterSet ? 'Edit Character' : 'Create Character' }}
                 </button>
                 <button @click="">
                     Account Settings
