@@ -14,6 +14,7 @@ import { getAuth } from 'firebase-admin/auth';
 
 import { firebaseConfig, updateUserAvatar }  from './firebase.js';
 import { useRegisterFirebaseUser } from './hooks/useRegisterFirebaseUser.js';
+import { useCreateCharacter } from './hooks/useCreateCharacter.js';
 import upload from './upload.js'
 import { Object3D } from './data/Object.js';
 import { Player } from './data/Player.js';
@@ -169,7 +170,17 @@ app.post('/api/firebase/register', async (request, response) =>
     });
   }
 });
-
+app.post('/api/firebase/createCharacter', async (request, response) => 
+{
+  try {
+    const message = await useCreateCharacter (request.body); 
+    response.status(201).json({ ok: true, message  });
+  } catch (err) {
+    return response.status(500).json({
+      message: typeof err === 'string' ? err : err?.message || 'Something went wrong',
+    });
+  }
+});
 app.post('/api/upload', upload.single('avatar'), async (req, res) => {
   try {
     if (!req.file) {

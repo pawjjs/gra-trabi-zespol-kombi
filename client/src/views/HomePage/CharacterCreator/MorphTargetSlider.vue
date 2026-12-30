@@ -27,37 +27,4 @@ const props = defineProps({
 input.slider[type=range]::-ms-track {
   width: 100%;
 }
-
-/*WebKit/Blink */
-input.slider[type=range]::-webkit-slider-thumb {
- -webkit-appearance: none !important;
-  border: 0.6vw solid #000000;
-  border-radius: 50%;
-  height: 36px;
-  width: 16px;
-  background: red;
-  cursor: pointer;
-}
-
-/*Firefox */
-input.slider[type=range]::-moz-range-thumb {
-  -webkit-appearance: none !important;
-  border: 0.6vw solid #000000;
-  border-radius: 50%;
-  height: 36px;
-  width: 16px;
-  background: red;
-  cursor: pointer;
-}
-
-/*IE */
-input.slider[type=range]::-ms-thumb {
-  -webkit-appearance: none !important;
-  border: 0.6vw solid #000000;
-  border-radius: 50%;
-  height: 36px;
-  width: 16px;
-   background: red;
-  cursor: pointer;
-}
 </style>

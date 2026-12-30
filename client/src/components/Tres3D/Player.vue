@@ -10,13 +10,14 @@ import { storeToRefs } from "pinia";
 
 import { useWS } from '../../store/websocket.js';
 import StaticModel from './StaticModel.vue';
+import Character from './Character.vue';
 import CollisionShape3D from './CollisionShape3D.vue';
 //----------------------------------------------------------------------------------------------
 const props = defineProps({
   playerLabel: {type: String, default: ""},
   playerData : {type: Object, default: null},
-  path: {type: String},
-  scale: {type: Number, default: 1},
+  scale: {type: Number, default: 0.112},
+  CharDet: {type: Object},
   position: {type:Array, default: [0,0,0]},
   modelYaw: {type:Number, default: Math.PI},
   /**            Math.PI
@@ -251,8 +252,12 @@ onUnmounted(() => {
 <template>
   <TresPerspectiveCamera ref="cameraRef" :fov="FOV" make-default />
   <TresGroup ref="playerRef">
-    <TresGroup :rotation="[0, props.modelYaw, 0]" :scale="[props.scale, props.scale, props.scale]" cast-shadow>
-      <StaticModel :path="props.path" cast-shadow/>
+    <TresGroup 
+      :rotation="[0, props.modelYaw, 0]" 
+      :scale="[props.scale, props.scale, props.scale]" cast-shadow>
+      <Suspense>
+        <Character :CharDet="props.CharDet" cast-shadow/>
+      </Suspense>
     </TresGroup>
   </TresGroup>
   <Html ref="playerLabel" :position="[0,2,0]" :occlude="true" :center="true" :sprite="true">

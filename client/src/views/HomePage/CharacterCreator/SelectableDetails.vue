@@ -2,7 +2,9 @@
 const props = defineProps({ 
   label: { type: String },
   indexFunction: { type: Function },
-  max: { type: Number, default: 5 }
+  max: { type: Number, default: 5 },
+  valuex: {type: Number, default: 1}
+  //:valuex="3"
 });
 
 function handleInput(event) {
@@ -21,7 +23,7 @@ function handleInput(event) {
       min="1"
       :max="max"
       step="1"
-      value="1"
+      :value="valuex"
       @input="handleInput"
     />
   </div>

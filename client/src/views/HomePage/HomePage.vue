@@ -1,12 +1,14 @@
 <script setup>
-import { onMounted, watchEffect} from 'vue';
+import { onMounted, watchEffect, ref} from 'vue';
 import { storeToRefs } from "pinia";
 import { useRouter } from 'vue-router';
+import { toast } from 'vue3-toastify';
+import { getDoc, doc,onSnapshot } from "firebase/firestore";
 
 import { useApiRequest } from '../../hooks/useRequest.js';
 import { useFirebase } from '../../store/firebase.js';
 import Nexus from '../Nexus/Nexus.vue';
-
+//---------------------------------------------------------------------------------------
 const firebase = useFirebase();
 const { userSnapshot } = storeToRefs(firebase);
 
@@ -16,18 +18,34 @@ watchEffect(async () => {
         router.push('/login');
     }    
 });
-
-const handleImageAvatar = (text) => {
-    if(text === undefined){
-        return `http://localhost:3000/uploads/undefined.jpg`;
+//---------------------------------------------------------------------------------------
+const toastNotify = (textArgument) => {
+  toast(textArgument,
+  {
+    autoClose: 1500,
+    type: 'warning',
+    theme: "dark",
+    position: "bottom-center", 
+    transition: "slide"
+  }); 
+}
+//---------------------------------------------------------------------------------------
+const userHaveCharacter = ref(null); 
+//https://firebase.google.com/docs/firestore/query-data/listen?hl=pl
+const characterDocExist = async () => {
+    const snapshot = await getDoc(doc(firebase.db, "Characters", firebase.user.uid));
+    if (!snapshot.exists()) {
+        return null;
     }
-    return `http://localhost:3000/uploads/${text}`;
+    userHaveCharacter.value = true;
+    return "ok";
 };
 
 onMounted(async () => {
     const jsonResponse = await useApiRequest('POST', '/api/firebase-claim-token', { x: 8 })
     .catch((er) => { console.log(er); })
 
+    await characterDocExist();
     //console.log(userSnapshot.value.characterSet);
 });
 
@@ -39,12 +57,29 @@ const handleLogOut = async () => {
         console.log(error);
     }
 };
-
+const handleImageAvatar = (text) => {
+    if(text === undefined){
+        return `http://localhost:3000/uploads/undefined.jpg`;
+    }
+    return `http://localhost:3000/uploads/${text}`;
+};
 const handlePlay = () => {
-    router.push('/game');
+    const doesUserHaveChar = userHaveCharacter.value;
+    if(doesUserHaveChar){
+        router.push('/game');
+    }
+    else{
+        toastNotify("Create a Character First");
+    }
 };
 const handleRouteCreator = () => {
-    router.push('/creator');
+    const doesUserHaveChar = userHaveCharacter.value;
+    if(!doesUserHaveChar){
+        router.push('/creator');
+    }
+    else{
+        //toastNotify();
+    }
 };
 </script>
 
@@ -62,7 +97,7 @@ const handleRouteCreator = () => {
             </div>
             <div class="buttons-table">
                 <button @click="handleRouteCreator">
-                    {{ userSnapshot?.characterSet ? 'Edit Character' : 'Create Character' }}
+                    {{ userHaveCharacter  ? 'Edit Character' : 'Create Character' }}
                 </button>
                 <button @click="">
                     Account Settings

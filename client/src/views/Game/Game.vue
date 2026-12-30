@@ -37,6 +37,14 @@ const fetchUserData = async () => {
         userDetails.value = docSnap.data();
     }
 };
+const characterDetails = ref(null);
+const fetchCharacterData = async () => {
+    const docRef = doc(firebase.db, "Characters",user.value.uid);
+    const docSnap = await getDoc(docRef);
+    if(docSnap.exists()){
+        characterDetails.value = docSnap.data();
+    }
+};
 //-----------------------------------------------------------------------------------------------
 const players = ref({});
 
@@ -65,6 +73,7 @@ socket.on('player left', (k) => {
 
 onMounted(async () => {
     await fetchUserData();
+    await fetchCharacterData();
     socket.emit('fetch players'); 
     socket.emit('enter world', socket.auth.userID, userDetails.value.playerNick);
 });
@@ -124,7 +133,7 @@ const groundColor = 0xA0101;
 
             <template v-for="player in players" :key="player.playerID">
                 <Player 
-                path="/glbModels/2b_low_poly.glb"
+                :CharDet="characterDetails"
                 :playerLabel="player.name"
                 :playerData="player"
                 v-if="player.playerID === socket.auth.userID"

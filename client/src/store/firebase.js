@@ -108,8 +108,6 @@ export const useFirebase = defineStore('firebase', () =>
     isAuthReady.value = true;
   })
 
-
-
   return { 
     //<Objects>:
     firebaseConfig, 
